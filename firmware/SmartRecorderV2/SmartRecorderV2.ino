@@ -11,8 +11,8 @@ constexpr int CHANNEL=0; // SEL grounded = left
 constexpr int RATE=16000, MAX_SECONDS=30;
 constexpr i2s_port_t PORT=I2S_NUM_0;
 WebServer web(80);
-enum Mode { READY, CAPTURING, PENDING, ASLEEP };
-Mode mode=READY;
+enum RecorderMode { REC_READY, REC_CAPTURING, REC_PENDING, REC_ASLEEP };
+RecorderMode mode=REC_READY;
 uint8_t *wav=nullptr;
 size_t samples=0, capacity=0;
 bool approved=false;
@@ -76,17 +76,17 @@ void initMic(){
      i2s_set_pin(PORT,&pins)!=ESP_OK) fail("I2S setup failed");
 }
 void finishClip(){
-  mode=samples?PENDING:READY;
+  mode=samples?REC_PENDING:REC_READY;
   Serial.printf("Captured %.2f seconds\n",samples/float(RATE));
   if(samples) Serial.println("Tap approve to share locally or hold 2s to discard.");
 }
 void readMic(){
   size_t bytes=0;
   esp_err_t result=i2s_read(PORT,frames,sizeof(frames),&bytes,pdMS_TO_TICKS(12));
-  if(mode!=CAPTURING) return; // drain stale audio
+  if(mode!=REC_CAPTURING) return; // drain stale audio
   if(result!=ESP_OK || bytes<16){
     if(millis()-lastAudio>1000){
-      samples=0; mode=READY; Serial.println("I2S timeout");
+      samples=0; mode=REC_READY; Serial.println("I2S timeout");
     }
     return;
   }
@@ -138,25 +138,25 @@ void loop(){
   readMic();
   int rec=recordButton.released(), ok=approveButton.released();
   if(rec>=5000){
-    if(mode==READY) mode=ASLEEP;
-    else if(mode==ASLEEP) mode=READY;
+    if(mode==REC_READY) mode=REC_ASLEEP;
+    else if(mode==REC_ASLEEP) mode=REC_READY;
   } else if(rec>=0){
-    if(mode==READY){
-      approved=false; samples=0; mode=CAPTURING; lastAudio=millis();
+    if(mode==REC_READY){
+      approved=false; samples=0; mode=REC_CAPTURING; lastAudio=millis();
       Serial.println("Recording");
-    } else if(mode==CAPTURING) finishClip();
-  } else if(ok>=0 && mode==PENDING){
+    } else if(mode==REC_CAPTURING) finishClip();
+  } else if(ok>=0 && mode==REC_PENDING){
     if(ok>=2000){
       memset(wav,0,44+samples*2); samples=0; Serial.println("Discarded");
     } else {
       header(); approved=true; Serial.println("Approved. Refresh the page.");
     }
-    mode=READY;
+    mode=REC_READY;
   }
-  digitalWrite(RED_PIN,mode==CAPTURING);
-  digitalWrite(GREEN_PIN,mode==READY || (mode==PENDING && (millis()/500)%2));
+  digitalWrite(RED_PIN,mode==REC_CAPTURING);
+  digitalWrite(GREEN_PIN,mode==REC_READY || (mode==REC_PENDING && (millis()/500)%2));
   digitalWrite(BLUE_PIN,WiFi.softAPgetStationNum()>0);
-  if(mode!=CAPTURING && mode!=ASLEEP) web.handleClient();
+  if(mode!=REC_CAPTURING && mode!=REC_ASLEEP) web.handleClient();
   if(Serial.available() && Serial.read()=='?') showInfo();
   static uint32_t nextInfo=0;
   if(millis()<30000 && millis()>=nextInfo){showInfo(); nextInfo=millis()+5000;}
