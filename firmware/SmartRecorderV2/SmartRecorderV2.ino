@@ -4,8 +4,8 @@
 #include <esp_random.h>
 #include <esp_heap_caps.h>
 
-// Smart AI Recorder V2.0 test | ESP32-S3 | Arduino ESP32 3.3.12
-constexpr int RED_PIN=4, GREEN_PIN=6, BLUE_PIN=7, REC_PIN=5, OK_PIN=15;
+// Smart AI Recorder V2.1 | ESP32-S3 | Arduino ESP32 3.3.12
+constexpr int RED_PIN=4, GREEN_PIN=6, BLUE_PIN=7, REC_PIN=5, OK_PIN=8;
 constexpr int MIC_BCLK=9, MIC_WS=10, MIC_DATA=11; // Check wiring first
 constexpr int CHANNEL=0; // SEL grounded = left
 constexpr int RATE=16000, MAX_SECONDS=30;
@@ -16,7 +16,15 @@ RecorderMode mode=REC_READY;
 uint8_t *wav=nullptr;
 size_t samples=0, capacity=0;
 bool approved=false;
+#if __has_include("arduino_secrets.h")
+#include "arduino_secrets.h"
+#endif
+#ifdef RECORDER_AP_PASSWORD
+constexpr char key[]=RECORDER_AP_PASSWORD;
+static_assert(sizeof(key)>=9 && sizeof(key)<=64, "Use 8 to 63 password bytes");
+#else
 char key[17];
+#endif
 uint32_t lastAudio=0;
 int32_t frames[512];
 
@@ -45,7 +53,7 @@ void fail(const char* why){
   }
 }
 void showInfo(){
-  Serial.printf("Smart AI Recorder V2 | limit %u seconds\n",unsigned(capacity/RATE));
+  Serial.printf("Smart AI Recorder V2.1 | limit %u seconds\n",unsigned(capacity/RATE));
   Serial.printf("Wi-Fi: SmartRecorder | password: %s\n",key);
   Serial.print("Open http://"); Serial.println(WiFi.softAPIP());
 }
@@ -105,7 +113,9 @@ void setup(){
   pinMode(RED_PIN,OUTPUT); pinMode(GREEN_PIN,OUTPUT); pinMode(BLUE_PIN,OUTPUT);
   initMic();
   WiFi.mode(WIFI_AP);
+#ifndef RECORDER_AP_PASSWORD
   snprintf(key,sizeof(key),"%08lx%08lx",(unsigned long)esp_random(),(unsigned long)esp_random());
+#endif
   if(!WiFi.softAP("SmartRecorder",key)) fail("Wi-Fi AP failed");
   if(psramFound()){
     for(int s=MAX_SECONDS;s>=1 && !wav;s--){
