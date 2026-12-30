@@ -6,7 +6,7 @@
 
 // Smart AI Recorder V2.0 test | ESP32-S3 | Arduino ESP32 3.3.12
 constexpr int RED_PIN=4, GREEN_PIN=6, BLUE_PIN=7, REC_PIN=5, OK_PIN=15;
-constexpr int MIC_BCLK=12, MIC_WS=11, MIC_DATA=10; // Check wiring first
+constexpr int MIC_BCLK=9, MIC_WS=10, MIC_DATA=11; // Check wiring first
 constexpr int CHANNEL=0; // SEL grounded = left
 constexpr int RATE=16000, MAX_SECONDS=30;
 constexpr i2s_port_t PORT=I2S_NUM_0;
