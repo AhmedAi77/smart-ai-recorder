@@ -26,6 +26,11 @@ Red (GPIO 4) indicates recording. Green (GPIO 6) is steady when ready and blinks
 
 Recording, sleep and upload are simulated. No audio is captured or sent.
 
-## Next test
+## V2 · Microphone test (uncompiled, hardware test pending)
 
-Verify I2S microphone input by comparing quiet and spoken samples, then check playback.
+Open [SmartRecorderV2.ino](firmware/SmartRecorderV2/SmartRecorderV2.ino) with Arduino ESP32 3.3.12. With power disconnected, check SPH0645 wiring. Use 3.3 V, common GND, SEL to GND, BCLK to GPIO 12, LRCLK to GPIO 11 and DOUT to GPIO 10. These are proposed pins. Edit the constants if needed.
+
+1. Upload and open Serial Monitor at 115200. Send `?` for the current Wi-Fi password, address and recording limit. PSRAM allows up to 30 seconds, internal RAM up to 3.
+2. Tap GPIO 5 to record, speak, then tap again to stop. A blinking green LED means pending approval. Tap GPIO 15 to approve or hold it for two seconds to discard.
+3. Join SmartRecorder from your Mac. Blue indicates a connected client. Open the printed HTTP address and refresh to play or download. Anyone connected can access the approved clip. Save it before starting another or resetting.
+4. Compare quiet and spoken samples. A silent file can indicate a wiring or channel mismatch. Sleep is simulated and pauses web service. No cloud upload or SD storage.
