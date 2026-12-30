@@ -13,6 +13,28 @@ A portable ESP32-S3 recorder prototype with two buttons, three status LEDs and a
 2. In Boards Manager, install **esp32 by Espressif Systems 3.3.12**.
 3. Choose the matching ESP32-S3 board and USB port. Compare the GPIO assignments in the sketch with the wiring before uploading.
 
+## V2.1 · First successful voice playback
+
+On 30 December 2026, Ahmed recorded speech, approved the clip and heard his voice on an iPhone over local Wi-Fi. The device reported a three-second limit. This test used a local fixed password. The optional password header in the repository still needs a build test.
+
+Open [SmartRecorderV2.ino](firmware/SmartRecorderV2/SmartRecorderV2.ino). Choose ESP32S3 Dev Module and enable USB CDC On Boot. Use Serial Monitor at 115200 baud.
+
+| Part | Wiring |
+|---|---|
+| SPH0645 power | 3V to 3.3 V, GND and SEL to ground |
+| Microphone signals | BCLK 9, LRCLK 10, DOUT 11, left channel 0 |
+| Buttons to ground | Record 5, approve 8 |
+| LEDs | Red 4, green 6, blue 7 |
+
+1. Tap record to start. Tap again to stop or wait for the limit. Red indicates recording.
+2. When green blinks, tap approve to share locally or hold it for at least two seconds to discard.
+3. Send `?` in Serial Monitor for connection details. Join SmartRecorder and open the printed HTTP address. Blue means a client is connected. Refresh after approval to play or download the WAV.
+4. Save the clip before recording again or restarting. Only one clip lives in RAM. Anyone on the device network can access the approved clip.
+
+For a fixed password, create an untracked `arduino_secrets.h` beside the sketch and define `RECORDER_AP_PASSWORD` as a quoted string of 8–63 ASCII characters. Otherwise the sketch generates a fresh password at boot.
+
+Mono 16 kHz, 16-bit WAV uses 32,000 bytes per second plus a 44-byte header. The sketch tries up to 30 seconds in PSRAM, then up to 3 seconds in internal RAM. Longer sessions will need a larger buffer or streaming storage.
+
 ## V1.1 · Control prototype
 
 Open [SmartAIRecorder.ino](firmware/SmartAIRecorder/SmartAIRecorder.ino) in Arduino IDE and set Serial Monitor to 115200 baud. This snapshot uses Wokwi-GUEST on channel 6 with an empty password. It tests HTTP connectivity after connecting. Keep real credentials out of Git.
@@ -26,11 +48,3 @@ Red (GPIO 4) indicates recording. Green (GPIO 6) is steady when ready and blinks
 
 Recording, sleep and upload are simulated. No audio is captured or sent.
 
-## V2 · Microphone test (uncompiled, hardware test pending)
-
-Open [SmartRecorderV2.ino](firmware/SmartRecorderV2/SmartRecorderV2.ino) with Arduino ESP32 3.3.12. With power disconnected, check SPH0645 wiring. Use 3.3 V, common GND, SEL to GND, BCLK to GPIO 9, LRCLK to GPIO 10 and DOUT to GPIO 11. These are proposed pins. Edit the constants if needed.
-
-1. Upload and open Serial Monitor at 115200. Send `?` for the current Wi-Fi password, address and recording limit. PSRAM allows up to 30 seconds, internal RAM up to 3.
-2. Tap GPIO 5 to record, speak, then tap again to stop. A blinking green LED means pending approval. Tap GPIO 15 to approve or hold it for two seconds to discard.
-3. Join SmartRecorder from your Mac. Blue indicates a connected client. Open the printed HTTP address and refresh to play or download. Anyone connected can access the approved clip. Save it before starting another or resetting.
-4. Compare quiet and spoken samples. A silent file can indicate a wiring or channel mismatch. Sleep is simulated and pauses web service. No cloud upload or SD storage.
